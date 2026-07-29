@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Dictation Desk</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Voice Controlled Text Editor</title>
 <style>
   :root{
     --paper:#EFEDE4;
@@ -183,32 +184,51 @@
     color:var(--brass);
   }
 
-  .commands{
-    max-width:900px;
-    width:100%;
-    margin-top:14px;
-    color:#B8BFC6;
-    font-family:'Courier New',monospace;
-    font-size:11px;
-    line-height:1.6;
-  }
-  .commands b{color:#EFEDE4;}
-  .noteBox{
+  .tooltip{
+    display:none;
+    position:relative;
     max-width:900px;
     width:100%;
     margin-top:10px;
-    padding:10px 14px;
-    border:1px dashed #6b7580;
-    border-radius:4px;
-    color:#c9cfd4;
+    padding:14px 16px;
+    border-radius:8px;
+    background:#2a333d;
+    color:#D7DCE1;
     font-family:'Courier New',monospace;
-    font-size:11px;
-    line-height:1.6;
-    display:none;
+    font-size:12px;
+    line-height:1.7;
+    box-shadow:0 12px 30px rgba(0,0,0,0.35);
   }
-  .noteBox.show{display:block;}
+  .tooltip.show{display:block;}
+  .tooltip b{color:#fff;display:block;margin-bottom:4px;}
+  .tooltip-note{margin-top:8px;color:#8b939a;font-style:italic;}
 
   input[type=file]{display:none;}
+
+  /* ---- Mobile responsiveness ---- */
+  @media (max-width: 640px){
+    body{padding:14px 8px 24px;}
+    .masthead{flex-direction:column;align-items:flex-start;gap:2px;margin-bottom:10px;}
+    .masthead h1{font-size:17px;letter-spacing:0.08em;}
+    .masthead .sub{font-size:9.5px;}
+
+    .toolbar{padding:8px;gap:4px;}
+    .grp{padding:0 5px;gap:3px;}
+    button.tool{width:34px;height:34px;font-size:14px;}
+    button.wide{font-size:10px;padding:0 8px;height:34px;}
+    select.tool{height:34px;font-size:12px;}
+    #mic{height:34px;font-size:10px;padding:0 10px;}
+
+    .page-wrap{padding:16px 14px 8px;}
+    #page{font-size:15px;line-height:24px;min-height:50vh;}
+
+    .statusbar{font-size:9.5px;padding:6px 10px 10px;}
+    .tooltip{font-size:11px;padding:12px;}
+  }
+  @media (max-width: 380px){
+    .grp{border-right:none;flex-wrap:wrap;}
+    button.wide{flex:1 1 auto;}
+  }
 </style>
 </head>
 <body>
@@ -245,7 +265,19 @@
       <div class="grp" style="border-right:none;">
         <button class="tool wide" id="btnFind">Find</button>
         <button id="mic"><span class="led"></span><span id="micLabel">Start Dictation</span></button>
+        <button class="tool" id="btnInfo" title="Voice commands" aria-label="Help">?</button>
       </div>
+    </div>
+
+    <div id="tooltip" class="tooltip">
+      <b>Voice commands</b>
+      <div>"Command Clear" — delete all text</div>
+      <div>"Edit Select All" — highlight all text</div>
+      <div>"Edit Find" — open Find</div>
+      <div>"File New" — clear document</div>
+      <div>"File Save" — save file</div>
+      <div>"File Open" — open file</div>
+      <div class="tooltip-note">Formatting is keyboard/mouse only.</div>
     </div>
 
     <div class="page-wrap">
@@ -258,22 +290,6 @@
     </div>
   </div>
 
-  <div class="commands">
-    <b>Voice commands (per project spec, Table 4.1):</b><br>
-    "Command Clear" &mdash; deletes all text &nbsp;|&nbsp;
-    "Edit Select All" &mdash; highlights all text &nbsp;|&nbsp;
-    "Edit Find" &mdash; opens the Find dialog &nbsp;|&nbsp;
-    "File New" &mdash; clears the editor &nbsp;|&nbsp;
-    "File Save" &mdash; opens the save dialog &nbsp;|&nbsp;
-    "File Open" &mdash; opens the open-file dialog<br>
-    <span style="color:#8b939a;">Formatting (bold/italic/underline/strikeout/font/size) is keyboard/mouse only &mdash; not voice-controlled, per the project's functional requirements.</span>
-  </div>
-  <div class="noteBox" id="unsupportedNote">
-    This browser (or this embedded preview) doesn't have microphone/speech access enabled, so Dictate may not respond.
-    Everything else — typing, formatting, open, save, find — works normally. To test voice dictation for real,
-    save this file and open it directly in Chrome or Edge on your laptop, where it will ask for mic permission.
-  </div>
-
   <input type="file" id="fileInput" accept=".txt">
 
 <script>
@@ -282,6 +298,8 @@ const liveText = document.getElementById('liveText');
 const statusEl = document.getElementById('status');
 const micBtn = document.getElementById('mic');
 const micLabel = document.getElementById('micLabel');
+const tooltip = document.getElementById('tooltip');
+document.getElementById('btnInfo').onclick = () => tooltip.classList.toggle('show');
 
 // ---- Formatting toolbar ----
 function toggle(cmd, btn){
@@ -368,11 +386,11 @@ if(SpeechRecognition){
     statusEl.textContent = 'mic error: ' + e.error;
   };
 } else {
-  document.getElementById('unsupportedNote').classList.add('show');
+  statusEl.textContent = 'speech recognition not supported in this browser';
 }
 
 micBtn.onclick = () => {
-  if(!recognizer){ document.getElementById('unsupportedNote').classList.add('show'); return; }
+  if(!recognizer){ statusEl.textContent = 'speech recognition not supported in this browser'; return; }
   recognizing = !recognizing;
   micBtn.classList.toggle('on', recognizing);
   micLabel.textContent = recognizing ? 'Stop Dictation' : 'Start Dictation';
