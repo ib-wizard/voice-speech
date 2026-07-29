@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Dictation Desk</title>
+<style>
+  :root{
+    --paper:#EFEDE4;
+    --paper-line:#DAD6C6;
+    --ink:#22303F;
+    --ink-soft:#5B6B76;
+    --brass:#8A6D3B;
+    --lamp:#C4432B;
+    --lamp-glow:rgba(196,67,43,0.35);
+    --panel:#E4E1D3;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:'Iowan Old Style','Georgia',serif;
+    background:
+      radial-gradient(ellipse at top left, #3a4552 0%, #232b33 55%, #1b2128 100%);
+    color:var(--ink);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:28px 16px 40px;
+    min-height:100%;
+  }
+
+  .masthead{
+    width:100%;
+    max-width:900px;
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    margin-bottom:14px;
+    color:#EFEDE4;
+  }
+  .masthead h1{
+    font-family:'Copperplate','Georgia',serif;
+    letter-spacing:0.12em;
+    font-size:22px;
+    margin:0;
+    font-weight:600;
+  }
+  .masthead .sub{
+    font-family:'Courier New',monospace;
+    font-size:11px;
+    letter-spacing:0.08em;
+    color:#B8BFC6;
+    text-transform:uppercase;
+  }
+
+  .desk{
+    width:100%;
+    max-width:900px;
+    background:var(--panel);
+    border-radius:6px;
+    box-shadow:0 30px 60px rgba(0,0,0,0.45), inset 0 0 0 1px #cfcbb9;
+    overflow:hidden;
+  }
+
+  .toolbar{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    align-items:center;
+    padding:12px 14px;
+    background:linear-gradient(180deg,#DCD8C8,#CFCBB8);
+    border-bottom:1px solid var(--paper-line);
+  }
+  .grp{
+    display:flex;
+    gap:4px;
+    padding:0 8px;
+    border-right:1px solid #b9b49e;
+  }
+  .grp:last-child{border-right:none;}
+
+  button.tool{
+    font-family:'Courier New',monospace;
+    font-weight:700;
+    font-size:13px;
+    width:30px;
+    height:30px;
+    border:1px solid #b9b49e;
+    background:#F4F2E9;
+    color:var(--ink);
+    border-radius:4px;
+    cursor:pointer;
+  }
+  button.tool:hover{background:#fff;}
+  button.tool.active{
+    background:var(--brass);
+    color:#fff;
+    border-color:var(--brass);
+  }
+  button.wide{
+    width:auto;
+    padding:0 10px;
+    font-family:'Courier New',monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+  }
+
+  select.tool{
+    height:30px;
+    border:1px solid #b9b49e;
+    border-radius:4px;
+    background:#F4F2E9;
+    font-family:'Courier New',monospace;
+    font-size:12px;
+    padding:0 6px;
+  }
+
+  #mic{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    height:30px;
+    padding:0 12px;
+    border-radius:16px;
+    border:1px solid #b9b49e;
+    background:#F4F2E9;
+    font-family:'Courier New',monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    cursor:pointer;
+  }
+  #mic .led{
+    width:9px;height:9px;border-radius:50%;
+    background:#8b8f86;
+    transition:all .15s;
+  }
+  #mic.on{background:#2b2320;color:#F4E9C9;border-color:var(--lamp);}
+  #mic.on .led{
+    background:var(--lamp);
+    box-shadow:0 0 8px 3px var(--lamp-glow);
+    animation:pulse 1.1s infinite;
+  }
+  @keyframes pulse{
+    0%,100%{opacity:1;}
+    50%{opacity:.4;}
+  }
+
+  .page-wrap{
+    padding:26px 30px 10px;
+    background:
+      repeating-linear-gradient(var(--paper) 0px, var(--paper) 27px, var(--paper-line) 28px);
+  }
+  #page{
+    min-height:340px;
+    outline:none;
+    font-size:16px;
+    line-height:28px;
+    color:var(--ink);
+  }
+  #page:empty:before{
+    content:attr(data-placeholder);
+    color:#9AA2A0;
+    font-style:italic;
+  }
+
+  .statusbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    padding:8px 14px 14px;
+    font-family:'Courier New',monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    background:var(--paper);
+  }
+  #liveText{
+    flex:1;
+    min-height:16px;
+    font-style:italic;
+    color:var(--brass);
+  }
+
+  .commands{
+    max-width:900px;
+    width:100%;
+    margin-top:14px;
+    color:#B8BFC6;
+    font-family:'Courier New',monospace;
+    font-size:11px;
+    line-height:1.6;
+  }
+  .commands b{color:#EFEDE4;}
+  .noteBox{
+    max-width:900px;
+    width:100%;
+    margin-top:10px;
+    padding:10px 14px;
+    border:1px dashed #6b7580;
+    border-radius:4px;
+    color:#c9cfd4;
+    font-family:'Courier New',monospace;
+    font-size:11px;
+    line-height:1.6;
+    display:none;
+  }
+  .noteBox.show{display:block;}
+
+  input[type=file]{display:none;}
+</style>
+</head>
+<body>
+
+  <div class="masthead">
+    <h1>Voice Controlled Text Editor</h1>
+    <div class="sub">a speech recognition system &mdash; BSc project</div>
+  </div>
+
+  <div class="desk">
+    <div class="toolbar">
+      <div class="grp">
+        <button class="tool wide" id="btnNew" title="New">New</button>
+        <button class="tool wide" id="btnOpen" title="Open">Open</button>
+        <button class="tool wide" id="btnSave" title="Save">Save</button>
+      </div>
+      <div class="grp">
+        <button class="tool" id="btnBold"><i>B</i></button>
+        <button class="tool" id="btnItalic"><i>I</i></button>
+        <button class="tool" id="btnUnderline"><u>U</u></button>
+        <button class="tool" id="btnStrike"><s>S</s></button>
+      </div>
+      <div class="grp">
+        <select class="tool" id="fontFamily">
+          <option value="Iowan Old Style, Georgia, serif">Times Roman</option>
+          <option value="Algerian, fantasy">Algerian</option>
+          <option value="Castellar, fantasy">Castellar</option>
+        </select>
+        <select class="tool" id="fontSize">
+          <option>10</option><option>12</option><option selected>16</option>
+          <option>20</option><option>24</option><option>32</option>
+        </select>
+      </div>
+      <div class="grp" style="border-right:none;">
+        <button class="tool wide" id="btnFind">Find</button>
+        <button id="mic"><span class="led"></span><span id="micLabel">Start Dictation</span></button>
+      </div>
+    </div>
+
+    <div class="page-wrap">
+      <div id="page" contenteditable="true" data-placeholder="Click here and start typing — or press Dictate and start talking..."></div>
+    </div>
+
+    <div class="statusbar">
+      <div id="liveText"></div>
+      <div id="status">idle</div>
+    </div>
+  </div>
+
+  <div class="commands">
+    <b>Voice commands (per project spec, Table 4.1):</b><br>
+    "Command Clear" &mdash; deletes all text &nbsp;|&nbsp;
+    "Edit Select All" &mdash; highlights all text &nbsp;|&nbsp;
+    "Edit Find" &mdash; opens the Find dialog &nbsp;|&nbsp;
+    "File New" &mdash; clears the editor &nbsp;|&nbsp;
+    "File Save" &mdash; opens the save dialog &nbsp;|&nbsp;
+    "File Open" &mdash; opens the open-file dialog<br>
+    <span style="color:#8b939a;">Formatting (bold/italic/underline/strikeout/font/size) is keyboard/mouse only &mdash; not voice-controlled, per the project's functional requirements.</span>
+  </div>
+  <div class="noteBox" id="unsupportedNote">
+    This browser (or this embedded preview) doesn't have microphone/speech access enabled, so Dictate may not respond.
+    Everything else — typing, formatting, open, save, find — works normally. To test voice dictation for real,
+    save this file and open it directly in Chrome or Edge on your laptop, where it will ask for mic permission.
+  </div>
+
+  <input type="file" id="fileInput" accept=".txt">
+
+<script>
+const page = document.getElementById('page');
+const liveText = document.getElementById('liveText');
+const statusEl = document.getElementById('status');
+const micBtn = document.getElementById('mic');
+const micLabel = document.getElementById('micLabel');
+
+// ---- Formatting toolbar ----
+function toggle(cmd, btn){
+  document.execCommand(cmd, false, null);
+  btn.classList.toggle('active', document.queryCommandState(cmd));
+  page.focus();
+}
+document.getElementById('btnBold').onclick = e => toggle('bold', e.currentTarget);
+document.getElementById('btnItalic').onclick = e => toggle('italic', e.currentTarget);
+document.getElementById('btnUnderline').onclick = e => toggle('underline', e.currentTarget);
+document.getElementById('btnStrike').onclick = e => toggle('strikeThrough', e.currentTarget);
+
+document.getElementById('fontFamily').onchange = e => {
+  document.execCommand('fontName', false, e.target.value);
+  page.focus();
+};
+document.getElementById('fontSize').onchange = e => {
+  page.style.fontSize = e.target.value + 'px';
+  page.focus();
+};
+
+// ---- File: New / Open / Save ----
+document.getElementById('btnNew').onclick = () => { page.innerText = ''; };
+
+const fileInput = document.getElementById('fileInput');
+document.getElementById('btnOpen').onclick = () => fileInput.click();
+fileInput.onchange = () => {
+  const file = fileInput.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => { page.innerText = reader.result; };
+  reader.readAsText(file);
+};
+
+document.getElementById('btnSave').onclick = saveFile;
+function saveFile(){
+  const blob = new Blob([page.innerText], {type:'text/plain'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'document.txt';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ---- Find (simple in-page search box) ----
+document.getElementById('btnFind').onclick = () => {
+  const term = prompt('Find what:');
+  if(!term) return;
+  const text = page.innerText;
+  const idx = text.toLowerCase().indexOf(term.toLowerCase());
+  statusEl.textContent = idx === -1 ? `"${term}" not found` : `found "${term}" at position ${idx}`;
+};
+
+// ---- Speech recognition (replaces System.Speech.Recognition) ----
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognizing = false;
+let recognizer = null;
+
+if(SpeechRecognition){
+  recognizer = new SpeechRecognition();
+  recognizer.continuous = true;
+  recognizer.interimResults = true;
+  recognizer.lang = 'en-US';
+
+  recognizer.onresult = (event) => {
+    let interim = '';
+    for(let i = event.resultIndex; i < event.results.length; i++){
+      const transcript = event.results[i][0].transcript;
+      if(event.results[i].isFinal){
+        handleFinalSpeech(transcript.trim());
+      } else {
+        interim += transcript;
+      }
+    }
+    liveText.textContent = interim;
+  };
+
+  recognizer.onend = () => {
+    if(recognizing){ recognizer.start(); } // keep listening (mimics RecognizeAsync Multiple)
+  };
+
+  recognizer.onerror = (e) => {
+    statusEl.textContent = 'mic error: ' + e.error;
+  };
+} else {
+  document.getElementById('unsupportedNote').classList.add('show');
+}
+
+micBtn.onclick = () => {
+  if(!recognizer){ document.getElementById('unsupportedNote').classList.add('show'); return; }
+  recognizing = !recognizing;
+  micBtn.classList.toggle('on', recognizing);
+  micLabel.textContent = recognizing ? 'Stop Dictation' : 'Start Dictation';
+  statusEl.textContent = recognizing ? 'listening' : 'idle';
+  if(recognizing){ recognizer.start(); } else { recognizer.stop(); liveText.textContent=''; }
+};
+
+function handleFinalSpeech(speech){
+  const lower = speech.toLowerCase().trim();
+
+  // Exact command phrases from the project's Table 4.1 (Unit Tests and Results)
+  if(lower === 'command clear'){ page.innerText = ''; statusEl.textContent = 'text cleared'; return; }
+  if(lower === 'edit select all'){ document.execCommand('selectAll'); statusEl.textContent = 'all text selected'; return; }
+  if(lower === 'edit find'){ document.getElementById('btnFind').click(); return; }
+  if(lower === 'file new'){ page.innerText = ''; statusEl.textContent = 'new document'; return; }
+  if(lower === 'file save'){ saveFile(); statusEl.textContent = 'file saved'; return; }
+  if(lower === 'file open'){ fileInput.click(); statusEl.textContent = 'open dialog shown'; return; }
+
+  // otherwise, dictate it into the page as plain text (isolated-speech style, per project scope)
+  page.innerText += (page.innerText ? ' ' : '') + speech;
+}
+</script>
+</body>
+</html>
